@@ -335,7 +335,7 @@
 
   function finish(resultText, snapped) {
     stopTimer();
-    $$("#clue-media audio, #clue-media video").forEach((m) => m.pause());
+    if (!C.q.answerSong) $$("#clue-media audio, #clue-media video").forEach((m) => m.pause());
     C.phase = "answer";
     resultText = (C.x2Wrong || "") + resultText;
     if (!C.trial) {
@@ -353,6 +353,7 @@
     $("#answer-note").textContent = C.q.answerNote || "";
     $("#answer-credit").textContent = C.q.answerCredit || "";
     fillMedia($("#answer-media"), C.q.answerMedia || []);
+    fillExtra(C.q);
     $("#answer-result").textContent = C.trial ? "Practice round: no points" : resultText;
     $("#answer-body").classList.toggle("side", C.q.answerLayout === "side");
     $("#answer-body").classList.remove("hidden");
@@ -360,8 +361,33 @@
     $("#btn-board").textContent = C.trial ? "Go to the board" : (isOver() ? "See final scores" : "Back to board");
     setWho(); renderScores();
     fit();
-    // The reveal sound would talk over a video that starts by itself.
-    if (!(C.q.answerMedia || []).some((m) => m.autoplay)) play("#sfx-reveal");
+    // The reveal sound would talk over a song, or a video that starts by itself.
+    if (!C.q.answerSong && !(C.q.answerMedia || []).some((m) => m.autoplay)) play("#sfx-reveal");
+  }
+
+  // The question's song keeps playing on the answer slide, over and over, with a button to
+  // pause it. The link opens YouTube in a new tab.
+  function fillExtra(q) {
+    const box = $("#answer-extra"), a = $("#clue-media audio");
+    box.innerHTML = "";
+    if (q.answerSong && a) {
+      const b = document.createElement("button");
+      b.className = "btn gold";
+      const label = () => { b.textContent = a.paused ? "▶ Play song" : "❚❚ Pause song"; };
+      a.onplay = a.onpause = label;
+      b.onclick = () => { if (a.paused) a.play().catch(() => {}); else a.pause(); };
+      a.loop = true;
+      if (a.paused) a.play().catch(() => {});
+      label();
+      box.appendChild(b);
+    }
+    if (q.answerLink) {
+      const l = document.createElement("a");
+      l.className = "btn ghost"; l.href = q.answerLink.url; l.target = "_blank"; l.rel = "noopener";
+      l.textContent = q.answerLink.text + " ↗";
+      l.onclick = () => { if (a) a.pause(); }; // so the two don't play over each other
+      box.appendChild(l);
+    }
   }
 
   $("#btn-board").onclick = backToBoard;
@@ -450,6 +476,7 @@
       const img = document.createElement("img");
       img.alt = "";
       if (m.round) img.className = "round";
+      if (m.cutout) img.className = "cutout"; // a picture with a see-through background
       img.onload = () => size(img.naturalWidth, img.naturalHeight, img.naturalWidth * 2.6);
       img.onclick = () => zoom(m.src);
       setSrc(img, m.src);
@@ -472,7 +499,7 @@
     if (clips[m.src]) a.src = clips[m.src];
     else {
       setSrc(a, m.src);
-      if (window.openMedia) a.addEventListener("loadedmetadata", () => { if (C && C.phase === "ask") a.play().catch(() => {}); }, { once: true });
+      if (window.openMedia) a.addEventListener("loadedmetadata", () => { if (C && (C.phase === "ask" || C.q.answerSong)) a.play().catch(() => {}); }, { once: true });
     }
     a.controls = true; a.preload = "auto";
     const b = document.createElement("button");
