@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#041d6b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jeopardy 2026">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="media/icon-512.png">
+<link rel="apple-touch-icon" href="media/icon-180.png">
+<meta name="robots" content="noindex">
+<title>2026 Wrap Up! Jeopardy</title>
+<link rel="stylesheet" href="style.css?v=7b943dc4">
+</head>
+<body class="locked">
+<div id="lock">
+  <img class="logo" src="media/logo.jpg" alt="Jeopardy!">
+  <form id="lock-form" class="setup-card">
+    <h1>2026 Wrap Up!</h1>
+    <p class="muted">Enter the password to play.</p>
+    <input id="lock-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" aria-label="Password">
+    <button class="btn primary" type="submit">Unlock</button>
+    <p id="lock-err" class="lock-err" role="alert"></p>
+  </form>
+</div>
+<div id="stage">
+<main id="app">
+
+  <!-- Setup -->
+  <section id="screen-setup" class="screen">
+    <img class="logo" src="media/logo.jpg" alt="Jeopardy!">
+    <div class="setup-card">
+      <h1>2026 Wrap Up!</h1>
+      <p id="file-note" class="file-note hidden"><b>Opened the wrong way: videos won't play.</b><br>Close this tab and double-click <b>Start Game.command</b> in the same folder.</p>
+      <div class="team-inputs">
+        <label>Team 1 <input id="team1" maxlength="24" placeholder="Team 1"></label>
+        <label>Team 2 <input id="team2" maxlength="24" placeholder="Team 2"></label>
+      </div>
+      <div class="setup-buttons">
+        <button id="btn-trial" class="btn ghost">Play trial round</button>
+        <button id="btn-start" class="btn primary">Start game</button>
+        <button id="btn-full2" class="btn ghost phone-only">Full screen</button>
+      </div>
+      <p class="muted portrait-only">Turn your phone sideways to see the game like on a computer.</p>
+      <details class="rules">
+        <summary>Rules</summary>
+        <ul>
+          <li>Two teams take turns picking a category and value.</li>
+          <li>You have <b class="js-secs">75</b> seconds to lock in your answer.</li>
+          <li>Correct: full points. Wrong or pass: the other team can steal for half.</li>
+          <li>Hints: using one takes $200 off the question's value.</li>
+          <li class="js-dj-rule">Double Jeopardy: press <b>Use x2</b> before picking a question. Each team can use it <b class="js-dj">3</b> times. Correct: double points. Wrong or no answer: lose half the normal value, then the other team can steal for half the normal value, with nothing to lose.</li>
+          <li>No Final Jeopardy. Most points at the end wins.</li>
+        </ul>
+      </details>
+      <p id="resume-note" class="muted hidden">A saved game was found. <button id="btn-resume" class="linkbtn">Resume it</button></p>
+    </div>
+  </section>
+
+  <!-- Board -->
+  <section id="screen-board" class="screen hidden">
+    <div class="board-top">
+      <div id="turn-banner" class="turn-banner"></div>
+      <button id="btn-x2" class="btn x2 hidden"></button>
+    </div>
+    <div id="board" class="board"></div>
+  </section>
+
+  <!-- Clue -->
+  <section id="screen-clue" class="screen hidden">
+    <div class="clue-head">
+      <div class="clue-meta"><span id="clue-cat"></span> · <span id="clue-val"></span> <span id="clue-dj" class="dj-badge hidden">x2</span></div>
+      <div class="clue-right"><div id="clue-who" class="clue-who"></div><button id="btn-close" class="linkbtn">Back to board</button></div>
+    </div>
+
+    <!-- Clue body -->
+    <div id="clue-body" class="clue-body hidden">
+      <div id="clue-toptag" class="clue-tag"></div>
+      <div class="clue-words">
+        <h2 id="clue-prompt" class="clue-prompt"></h2>
+        <div id="clue-review" class="review hidden"></div>
+        <ul id="clue-bullets" class="clue-bullets"></ul>
+      </div>
+      <div id="clue-media" class="media"></div>
+      <div id="clue-credit" class="credit"></div>
+      <div id="clue-hint" class="hint hidden"></div>
+      <div id="clue-tag" class="clue-tag"></div>
+    </div>
+
+    <!-- Answer body -->
+    <div id="answer-body" class="answer-body hidden">
+      <div id="answer-media" class="media"></div>
+      <h2 id="answer-text" class="answer-text"></h2>
+      <p id="answer-note" class="answer-note"></p>
+      <div id="answer-credit" class="credit"></div>
+      <p id="answer-result" class="answer-result"></p>
+    </div>
+
+    <div class="clue-foot">
+      <div id="timer" class="timer hidden">
+        <div class="timer-ring"><span id="timer-num">75</span></div>
+        <div class="timer-btns">
+          <button id="btn-pause" class="btn small ghost">Pause</button>
+          <button id="btn-restart" class="btn small ghost">Restart</button>
+        </div>
+      </div>
+      <div id="judge" class="judge hidden">
+        <button id="btn-hint" class="btn ghost hidden">Show hint</button>
+        <button id="btn-correct" class="btn green">Correct</button>
+        <button id="btn-wrong" class="btn red">Wrong</button>
+        <button id="btn-pass" class="btn ghost">Pass</button>
+        <button id="btn-reveal" class="btn ghost">Reveal answer</button>
+      </div>
+      <div id="after" class="judge hidden">
+        <button id="btn-board" class="btn primary">Back to board</button>
+      </div>
+    </div>
+    <div id="timesup" class="timesup hidden">TIME'S UP!</div>
+  </section>
+
+  <!-- End -->
+  <section id="screen-end" class="screen hidden">
+    <h1 class="end-title">Time to count the money!</h1>
+    <div id="end-scores" class="end-scores"></div>
+    <h2 id="end-winner" class="end-winner"></h2>
+    <button id="btn-newgame" class="btn primary">New game</button>
+  </section>
+
+</main>
+
+<!-- Scoreboard (always visible after setup) -->
+<footer id="scoreboard" class="scoreboard hidden">
+  <div class="team" data-team="0">
+    <div class="team-name"></div>
+    <div class="team-score"></div>
+    <div class="team-dj"></div>
+    <div class="adjust"><button data-adj="-1">−50</button><button data-adj="1">+50</button></div>
+  </div>
+  <div class="sb-mid">
+    <button id="btn-undo" class="btn small ghost" title="Undo last scoring action">Undo</button>
+    <button id="btn-log" class="btn small ghost" title="Points log (L)">Points log</button>
+    <button id="btn-full" class="btn small ghost" title="Fullscreen (F)">Fullscreen</button>
+    <button id="btn-reset" class="btn small ghost">Reset</button>
+  </div>
+  <div class="team" data-team="1">
+    <div class="team-name"></div>
+    <div class="team-score"></div>
+    <div class="team-dj"></div>
+    <div class="adjust"><button data-adj="-1">−50</button><button data-adj="1">+50</button></div>
+  </div>
+</footer>
+
+<div id="log" class="log hidden" role="dialog" aria-label="Points log">
+  <div class="log-card">
+    <div class="log-head"><h2>Points log</h2><button id="btn-log-close" class="btn small ghost">Close</button></div>
+    <div id="log-cols" class="log-cols"></div>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox hidden"><img alt=""></div>
+
+<div id="full-help" class="log hidden" role="dialog" aria-label="Full screen">
+  <div class="help-card">
+    <h2>Full screen on this phone</h2>
+    <p>This browser can't hide its bars from a button. Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open the game from the new icon and it fills the screen.</p>
+    <button id="btn-help-close" class="btn primary">OK</button>
+  </div>
+</div>
+</div>
+
+<audio id="sfx-beep" src="media/beep.wav" preload="auto"></audio>
+<audio id="sfx-timesup" src="media/timesup.wav" preload="auto"></audio>
+<audio id="sfx-reveal" src="media/reveal.wav" preload="auto"></audio>
+
+<script src="questions.enc.js?v=7b943dc4"></script>
+<script src="lock.js?v=7b943dc4"></script>
+</body>
+</html>

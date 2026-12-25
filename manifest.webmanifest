@@ -1,0 +1,12 @@
+{
+  "name": "2026 Wrap Up! Jeopardy",
+  "short_name": "Jeopardy 2026",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "background_color": "#041d6b",
+  "theme_color": "#041d6b",
+  "icons": [
+    { "src": "media/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "media/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
