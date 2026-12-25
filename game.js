@@ -211,6 +211,7 @@
     $("#clue-toptag").textContent = q.topTag || "";
     $("#clue-tag").textContent = q.tag || "";
     $("#clue-prompt").textContent = q.prompt || "";
+    $("#clue-prompt").classList.toggle("left", q.align === "left");
     fillReview($("#clue-review"), q.review);
     fillBullets($("#clue-bullets"), q.bullets || []);
     $("#clue-credit").textContent = q.credit || "";

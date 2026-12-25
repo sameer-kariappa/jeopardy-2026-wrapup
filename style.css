@@ -80,6 +80,7 @@ body:not(.phone) .phone-only, body:not(.portrait) .portrait-only, .can-not-full 
 .clue-words { width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--vh)); }
 .clue-words:not(:has(> :not(:empty))) { display: none; }
 .clue-prompt { margin: 0; font-weight: 400; font-size: calc(calc(4.4 * var(--vh)) * var(--k)); line-height: 1.4; max-width: 80%; white-space: pre-line; text-wrap: balance; }
+.clue-prompt.left { text-align: left; text-wrap: wrap; }
 .clue-bullets { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(1.4 * var(--vh)) calc(5 * var(--vw)); text-align: left; font-size: calc(calc(3.9 * var(--vh)) * var(--k)); font-weight: 400; }
 .clue-bullets.two { grid-template-columns: auto auto; }
 .clue-bullets li { padding-left: 1.1em; position: relative; }
@@ -243,6 +244,7 @@ html:has(body.portrait) { font-size: 28px; }
 .portrait .timer-ring { width: 100px; height: 100px; font-size: 1.4rem; }
 .portrait .timer-btns .btn { min-height: 84px; }
 .portrait .clue-prompt, .portrait .answer-text { max-width: 100%; }
+.portrait .clue-prompt.left { font-size: calc(4 * var(--vh) * var(--k)); }
 .portrait .review { width: 100%; }
 .portrait .clue-bullets { gap: calc(1.4 * var(--vh)) 40px; }
 .portrait .clue-body.side, .portrait .answer-body.side { display: flex; }
