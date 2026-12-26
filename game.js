@@ -185,6 +185,7 @@
     $("#clue-body").classList.add("hidden");
     $("#answer-body").classList.add("hidden");
     $("#after").classList.add("hidden");
+    $("#reread").classList.add("hidden");
     $("#judge").classList.add("hidden");
     $("#timer").classList.add("hidden");
     $("#timesup").classList.add("hidden");
@@ -392,6 +393,23 @@
       box.appendChild(l);
     }
   }
+
+  // Read the question again after the answer. The result, scores and timer are already settled,
+  // so this only switches between the two slides. A World Cup song plays on through both.
+  function reread(on) {
+    if (!C || C.phase !== "answer") return;
+    C.rereading = on;
+    const media = C.q.answerMedia || [];
+    // YouTube can't be paused like a normal video, so take it out and put it back.
+    if (media.some((m) => m.type === "youtube")) fillMedia($("#answer-media"), on ? [] : media);
+    $("#clue-body").classList.toggle("hidden", !on);
+    $("#reread").classList.toggle("hidden", !on);
+    $("#answer-body").classList.toggle("hidden", on);
+    $("#after").classList.toggle("hidden", on);
+    fit();
+  }
+  $("#btn-reread").onclick = () => reread(true);
+  $("#btn-reanswer").onclick = () => reread(false);
 
   $("#btn-board").onclick = backToBoard;
   // Emptying the boxes also stops YouTube, which can't be paused like a normal video.
@@ -657,17 +675,20 @@
     if (k === "l" && S && $("#screen-setup").classList.contains("hidden")) return openLog();
     if (k === "escape") {
       if (!$("#lightbox").classList.contains("hidden")) { $("#lightbox").classList.add("hidden"); return; }
-      if (C && C.phase === "answer") backToBoard();
+      if (C && C.rereading) reread(false);
+      else if (C && C.phase === "answer") backToBoard();
       return;
     }
     if (k === "f") return toggleFull();
     if (!C) return;
+    if (C.rereading) { if (k === "r" || k === "enter") { e.preventDefault(); reread(false); } return; }
+    if (k === "q" && C.phase === "answer") return reread(true);
     if (k === " ") { e.preventDefault(); togglePause(); }
     else if (k === "r" && !$("#btn-reveal").classList.contains("hidden") && !$("#judge").classList.contains("hidden")) $("#btn-reveal").click();
     else if (k === "c" && !$("#btn-correct").classList.contains("hidden") && !$("#judge").classList.contains("hidden")) $("#btn-correct").click();
     else if (k === "w" && !$("#btn-wrong").classList.contains("hidden") && !$("#judge").classList.contains("hidden")) $("#btn-wrong").click();
     else if (k === "p" && !$("#btn-pass").classList.contains("hidden") && !$("#judge").classList.contains("hidden")) $("#btn-pass").click();
-    else if (k === "enter" && C.phase === "answer") backToBoard();
+    else if (k === "enter" && C.phase === "answer" && document.activeElement !== $("#btn-reread")) backToBoard();
   });
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
