@@ -254,8 +254,11 @@
     if (q.hintText) { const s = document.createElement("span"); s.textContent = "Hint: " + q.hintText; h.appendChild(s); }
     h.classList.toggle("has-review", !!q.hintReview);
     if (q.hintReview) { const d = document.createElement("div"); d.className = "review"; fillReview(d, q.hintReview); h.appendChild(d); }
-    (q.hintMedia || []).forEach((m) => { const img = document.createElement("img"); img.onload = fit; setSrc(img, m.src); img.alt = "Hint"; img.onclick = () => zoom(m.src); h.appendChild(img); });
-    h.classList.remove("hidden");
+    // On a wide screen, a hint picture joins the question's own pictures, so the text can stay large.
+    const row = $("#clue-media .media-row:last-child img") && !document.body.classList.contains("portrait") && $("#clue-media .media-row:last-child");
+    if (row && q.hintMedia) q.hintMedia.forEach((m) => row.appendChild(mediaItem(m)));
+    else (q.hintMedia || []).forEach((m) => { const img = document.createElement("img"); img.onload = fit; setSrc(img, m.src); img.alt = "Hint"; img.onclick = () => zoom(m.src); h.appendChild(img); });
+    h.classList.toggle("hidden", !h.childNodes.length);
     fit();
     $("#btn-hint").classList.add("hidden");
     if (!C.trial) { C.hintUsed = true; updateValueLabel(); setWho(); }
