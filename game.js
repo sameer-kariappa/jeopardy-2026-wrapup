@@ -176,22 +176,22 @@
   function openHelp(h) {
     $("#cat-help-title").textContent = h.title;
     $("#cat-help-lines").innerHTML = h.lines.map((l) => "<li>" + esc(l) + "</li>").join("");
-    const b = $("#cat-help-play"), v = $("#cat-help-video");
+    const b = $("#cat-help-play");
     b.classList.toggle("hidden", !h.clip);
-    v.href = h.video;
-    v.className = h.clip ? "linkbtn" : "btn gold";
-    v.textContent = h.clip ? "Watch the full video on YouTube" : "▶ Play the official theme on YouTube";
     if (h.clip) {
-      const a = helpSong = new Audio(), label = () => { b.textContent = a.paused ? "▶ Play the official theme" : "■ Stop"; };
+      const a = helpSong = new Audio(), label = () => { b.textContent = a.paused ? "▶ Play again" : "■ Stop"; };
       setSrc(a, h.clip);
+      // The song starts by itself. Autoplay covers a clip that is still loading; phones need play() in the tap.
+      a.autoplay = true;
+      a.play().catch(() => {});
       a.onplay = a.onpause = a.onended = label; label();
       b.onclick = () => { if (a.paused) { a.currentTime = 0; a.play().catch(() => {}); } else a.pause(); };
     }
     $("#cat-help").classList.remove("hidden");
-    (h.clip ? b : v).focus({ preventScroll: true });
+    $("#btn-cat-help-close").focus({ preventScroll: true });
   }
   function closeHelp() {
-    if (helpSong) { helpSong.pause(); helpSong = null; }
+    if (helpSong) { helpSong.autoplay = false; helpSong.pause(); helpSong = null; }
     $("#cat-help").classList.add("hidden");
   }
   $("#btn-cat-help-close").onclick = closeHelp;
