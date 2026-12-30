@@ -463,7 +463,8 @@
     fillMedia($("#hl-media"), s ? s.media : []);
     $("#hl-text").textContent = s ? s.text : b ? "" : HL.intro || "";
     $("#hl-date").textContent = s ? s.date || "" : "";
-    $("#hl-note").textContent = $("#hl-credit").textContent = "";
+    $("#hl-note").textContent = "";
+    $("#hl-credit").textContent = s ? s.credit || "" : "";
     $("#hl-body").classList.remove("side");
     fillQuestion("#hl-q", b ? b.q : {});
     $("#hl-q").classList.toggle("side", !!b && b.q.layout === "side");
