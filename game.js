@@ -9,12 +9,12 @@
     clues: c.picks.map((id, i) => Object.assign({ id, value: DATA.values[i] }, lookup(id)))
   }));
   const TRIAL = Object.assign({ id: DATA.trial }, lookup(DATA.trial));
-  // Slides after the final scores: an invitation, the highlights, then the spare questions.
+  // Slides after the final scores: an invitation, the highlights, then each spare question.
   const HL = DATA.highlights || { slides: [] };
   const used = DATA.board.reduce((a, c) => a.concat(c.picks), [DATA.trial]);
   // A question's code starts with the same letter as the rest of its category.
   const BONUS = (HL.bonus || []).filter((id) => !used.includes(id)).map((id) => ({
-    q: Object.assign({ id }, lookup(id)), name: (DATA.board.find((c) => c.picks[0][0] === id[0]) || { name: "Bonus" }).name, seen: false
+    q: Object.assign({ id }, lookup(id)), name: (DATA.board.find((c) => c.picks[0][0] === id[0]) || { name: "Bonus" }).name
   }));
   const SECS = DATA.timerSeconds || 75;
   const DJ_USES = DATA.doubleJeopardyPerTeam || 0;
@@ -66,6 +66,7 @@
   let history = [];      // undo snapshots of S
   let C = null;          // current clue session (not persisted)
   let slide = 0;         // which slide shows under the final scores (not persisted)
+  let revealed = null;   // the bonus question whose answer is showing
   let armed = false;     // "Use x2" was pressed, so the next tile counts double (not persisted)
 
   const fresh = (n1, n2) => ({
@@ -181,14 +182,13 @@
   }
 
   // ---------- clue flow ----------
-  // A bonus question works like the trial question, without the timer.
-  function openClue(ci, r, trial, bonus) {
-    const cat = bonus || (trial ? { name: "Trial Round" } : DATA.categories[ci]);
-    const q = bonus ? bonus.q : trial ? TRIAL : cat.clues[r];
-    C = { ci, r, trial, bonus: !!bonus, cat, q, key: trial ? null : q.id, picker: S.turn, answering: S.turn,
+  function openClue(ci, r, trial) {
+    const cat = trial ? { name: "Trial Round" } : DATA.categories[ci];
+    const q = trial ? TRIAL : cat.clues[r];
+    C = { ci, r, trial, cat, q, key: trial ? null : q.id, picker: S.turn, answering: S.turn,
           dj: !trial && armed, phase: "ask", noPass: !!cat.noPass, hintUsed: false };
     $("#clue-cat").textContent = cat.name;
-    $("#clue-val").textContent = bonus ? "Bonus question" : trial ? "Practice — no points" : "$" + q.value;
+    $("#clue-val").textContent = trial ? "Practice — no points" : "$" + q.value;
     $("#clue-dj").classList.toggle("hidden", !C.dj);
     updateValueLabel();
     $("#clue-body").classList.add("hidden");
@@ -203,31 +203,35 @@
   }
 
   // Going back leaves the tile unplayed, and x2 stays on for the tile the team meant to pick.
-  $("#btn-close").onclick = () => { stopTimer(); stopAllMedia(); if (C.bonus) { C = null; return renderEnd(slide); } C = null; renderBoard(); show("board"); };
+  $("#btn-close").onclick = () => { stopTimer(); stopAllMedia(); C = null; renderBoard(); show("board"); };
 
   function setWho() {
     const t = S.teams[C.answering].name;
     let s;
-    if (C.bonus) s = C.phase === "answer" ? "" : "Just for fun, no points";
-    else if (C.trial) s = "Trial round";
+    if (C.trial) s = "Trial round";
     else if (C.phase === "steal") s = "<b>" + esc(t) + "</b> can steal for $" + curValue() / 2;
     else if (C.phase === "answer") s = "";
     else s = "<b>" + esc(t) + "</b> is answering";
     $("#clue-who").innerHTML = s;
   }
 
+  // Fills the question's parts: #clue-prompt and so on, or #hl-q-prompt for a bonus question.
+  function fillQuestion(p, q) {
+    $(p + "-toptag").textContent = q.topTag || "";
+    $(p + "-tag").textContent = q.tag || "";
+    $(p + "-prompt").textContent = q.prompt || "";
+    $(p + "-prompt").classList.toggle("left", q.align === "left");
+    fillReview($(p + "-review"), q.review);
+    fillBullets($(p + "-bullets"), q.bullets || []);
+    $(p + "-credit").textContent = q.credit || "";
+    fillMedia($(p + "-media"), q.media || [], q.mediaRows);
+  }
+
   function startAsk() {
     C.phase = "ask";
     const q = C.q;
-    $("#clue-toptag").textContent = q.topTag || "";
-    $("#clue-tag").textContent = q.tag || "";
-    $("#clue-prompt").textContent = q.prompt || "";
-    $("#clue-prompt").classList.toggle("left", q.align === "left");
-    fillReview($("#clue-review"), q.review);
-    fillBullets($("#clue-bullets"), q.bullets || []);
-    $("#clue-credit").textContent = q.credit || "";
+    fillQuestion("#clue", q);
     $("#clue-body").classList.toggle("side", q.layout === "side");
-    fillMedia($("#clue-media"), q.media || [], q.mediaRows);
     preload(q.answerMedia);
     const hasHint = (q.hintMedia && q.hintMedia.length) || q.hintText || q.hintReview;
     $("#clue-hint").classList.add("hidden");
@@ -239,7 +243,7 @@
     fit();
     updateJudge();
     setWho(); renderScores();
-    if (!C.bonus) startTimer();
+    startTimer();
     // auto-play a song clip
     const a = $("#clue-media audio"); if (a) a.play().catch(() => {});
   }
@@ -250,8 +254,7 @@
     $("#btn-wrong").classList.toggle("hidden", trial);
     // No Pass on an x2 question (no answer = wrong), in AI or Real, or during a steal (a steal pass = wrong).
     // Opened the wrong tile? Leave it unplayed. Not once a team has answered.
-    $("#btn-close").classList.toggle("hidden", (trial && !C.bonus) || C.phase !== "ask");
-    $("#btn-close").textContent = C.bonus ? "Back to highlights" : "Back to board";
+    $("#btn-close").classList.toggle("hidden", trial || C.phase !== "ask");
     const canPass = !trial && !C.dj && !C.noPass && C.phase === "ask";
     $("#btn-pass").classList.toggle("hidden", !canPass);
     // AI or Real and x2 must be judged Correct/Wrong: no skipping straight to the answer.
@@ -368,12 +371,12 @@
     $("#answer-note").textContent = C.q.answerNote || "";
     $("#answer-credit").textContent = C.q.answerCredit || "";
     fillMedia($("#answer-media"), C.q.answerMedia || []);
-    fillExtra(C.q);
-    $("#answer-result").textContent = C.bonus ? "" : C.trial ? "Practice round: no points" : resultText;
+    fillExtra(C.q, "#answer-extra", "#clue-media audio");
+    $("#answer-result").textContent = C.trial ? "Practice round: no points" : resultText;
     $("#answer-body").classList.toggle("side", C.q.answerLayout === "side");
     $("#answer-body").classList.remove("hidden");
     $("#after").classList.remove("hidden");
-    $("#btn-board").textContent = C.bonus ? "Back to highlights" : C.trial ? "Go to the board" : (isOver() ? "See final scores" : "Back to board");
+    $("#btn-board").textContent = C.trial ? "Go to the board" : (isOver() ? "See final scores" : "Back to board");
     setWho(); renderScores();
     fit();
     // The reveal sound would talk over a song, or a video that starts by itself.
@@ -382,8 +385,8 @@
 
   // The question's song keeps playing on the answer slide, over and over, with a button to
   // pause it. The link opens YouTube in a new tab.
-  function fillExtra(q) {
-    const box = $("#answer-extra"), a = $("#clue-media audio");
+  function fillExtra(q, boxId, songId) {
+    const box = $(boxId), a = $(songId);
     box.innerHTML = "";
     if (q.answerSong && a) {
       const b = document.createElement("button");
@@ -427,45 +430,44 @@
   function stopAllMedia() { $$("#screen-clue audio, #screen-clue video").forEach((m) => m.pause()); $("#clue-media").innerHTML = ""; $("#answer-media").innerHTML = ""; }
   function backToBoard() {
     stopAllMedia();
-    const back = C && C.bonus ? slide : 0;
     C = null;
-    if (isOver()) return renderEnd(back);
+    if (isOver()) return renderEnd();
     renderBoard(); show("board");
   }
 
   // S.ended: the host pressed "End game" before every tile was played.
   const isOver = () => S && (S.ended || DATA.categories.every((c) => c.clues.every((q) => S.played[q.id])));
-  function renderEnd(at) {
+  function renderEnd() {
     const [a, b] = S.teams;
     $("#end-scores").innerHTML = S.teams.map((t) => "<div>" + esc(t.name) + "<b>" + money(t.score) + "</b></div>").join("");
     $("#end-winner").textContent = a.score === b.score ? "It's a tie!" : (a.score > b.score ? a.name : b.name) + " wins!";
     $("#btn-unend").classList.toggle("hidden", !S.ended);
     HL.slides.forEach((s) => preload(s.media));
-    goTo(at || 0);
+    BONUS.forEach((b) => { preload(b.q.media); preload(b.q.answerMedia); });
+    goTo(0);
     renderScores();
   }
   $("#btn-end").onclick = () => { if (confirm("End the game now and show the final scores?")) { S.ended = true; armed = false; save(); renderEnd(); } };
-  $("#btn-unend").onclick = () => { delete S.ended; save(); renderBoard(); show("board"); };
+  $("#btn-unend").onclick = () => { stopHl(); delete S.ended; save(); renderBoard(); show("board"); };
 
   // ---------- highlights ----------
   // Slide 0 is the invitation, with the scores in full. After it the scores shrink to one line.
-  const LAST = HL.slides.length + (BONUS.length ? 1 : 0);
+  const LAST = HL.slides.length + BONUS.length;
   function goTo(n) {
     slide = Math.max(0, Math.min(LAST, n));
-    const s = HL.slides[slide - 1], bonus = slide > HL.slides.length;
+    const s = HL.slides[slide - 1], b = BONUS[slide - 1 - HL.slides.length];
+    stopHl();
     $("#screen-end").classList.toggle("showing", slide > 0);
     $("#hl").classList.toggle("hidden", !LAST);
+    $("#hl-cat").textContent = b ? b.name + " · Bonus question" : "";
     fillMedia($("#hl-media"), s ? s.media : []);
-    $("#hl-text").textContent = s ? s.text : bonus ? "Bonus questions" : HL.intro || "";
-    $("#hl-date").textContent = s ? s.date || "" : bonus ? "Just for fun, no points" : "";
-    $("#hl-bonus").innerHTML = "";
-    if (bonus) BONUS.forEach((b) => {
-      const t = document.createElement("button");
-      t.className = "hl-tile" + (b.seen ? " seen" : "");
-      t.textContent = b.name;
-      t.onclick = () => { b.seen = true; openClue(null, null, true, b); };
-      $("#hl-bonus").appendChild(t);
-    });
+    $("#hl-text").textContent = s ? s.text : b ? "" : HL.intro || "";
+    $("#hl-date").textContent = s ? s.date || "" : "";
+    $("#hl-note").textContent = $("#hl-credit").textContent = "";
+    $("#hl-body").classList.remove("side");
+    fillQuestion("#hl-q", b ? b.q : {});
+    $("#hl-q").classList.toggle("side", !!b && b.q.layout === "side");
+    showBonus(b, false);
     $("#hl-prev").disabled = slide === 0;
     $("#hl-next").disabled = slide === LAST;
     $("#hl-dots").innerHTML = "";
@@ -478,7 +480,34 @@
     }
     show("end");
     fit();
+    const a = $("#hl-q-media audio"); if (a) a.play().catch(() => {});
   }
+  // Songs keep playing after their slide is gone, so stop them first. Emptying the boxes stops YouTube.
+  function stopHl() { $$("#hl audio, #hl video").forEach((m) => m.pause()); $("#hl-media").innerHTML = $("#hl-q-media").innerHTML = $("#hl-extra").innerHTML = ""; revealed = null; }
+  // A bonus slide switches between its question and its answer.
+  function showBonus(b, answer) {
+    $("#hl-q").classList.toggle("hidden", !b || answer);
+    $("#hl-body").classList.toggle("hidden", !!b && !answer);
+    $("#hl-reveal").classList.toggle("hidden", !b);
+    $("#hl-reveal").classList.toggle("primary", !answer);
+    $("#hl-reveal").classList.toggle("ghost", answer);
+    $("#hl-reveal").textContent = answer ? "Back to question" : "Reveal answer";
+    if (!b) return;
+    const q = b.q;
+    revealed = answer ? q : null;
+    fillMedia($("#hl-media"), answer ? q.answerMedia || [] : []);
+    if (answer) {
+      if (!q.answerSong) $$("#hl-q audio, #hl-q video").forEach((m) => m.pause());
+      $("#hl-text").textContent = q.answer || "";
+      $("#hl-note").textContent = q.answerNote || "";
+      $("#hl-credit").textContent = q.answerCredit || "";
+      $("#hl-body").classList.toggle("side", q.answerLayout === "side");
+      fillExtra(q, "#hl-extra", "#hl-q-media audio");
+      if (!q.answerSong && !(q.answerMedia || []).some((m) => m.autoplay)) play("#sfx-reveal");
+    }
+    fit();
+  }
+  $("#hl-reveal").onclick = () => showBonus(BONUS[slide - 1 - HL.slides.length], !revealed);
   $("#hl-prev").onclick = () => goTo(slide - 1);
   $("#hl-next").onclick = () => goTo(slide + 1);
   // Scrolling moves one slide at a time. A trackpad keeps sending events after the fingers
@@ -491,7 +520,7 @@
     if (quiet) goTo(slide + (d > 0 ? 1 : -1));
   }, { passive: true });
   let touch = null;
-  $("#screen-end").addEventListener("touchstart", (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  $("#screen-end").addEventListener("touchstart", (e) => { touch = e.touches.length === 1 && !e.target.closest("audio") ? e.touches[0] : null; }, { passive: true });
   $("#screen-end").addEventListener("touchend", (e) => {
     if (!touch) return;
     const dx = e.changedTouches[0].clientX - touch.clientX, dy = e.changedTouches[0].clientY - touch.clientY;
@@ -499,7 +528,7 @@
     const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
     if (Math.abs(d) > 40) goTo(slide + (d < 0 ? 1 : -1));
   });
-  $("#btn-newgame").onclick = () => { if (confirm("Start a new game with the same teams?")) { S = fresh(S.teams[0].name, S.teams[1].name); history = []; armed = false; save(); renderBoard(); show("board"); } };
+  $("#btn-newgame").onclick = () => { if (confirm("Start a new game with the same teams?")) { stopHl(); S = fresh(S.teams[0].name, S.teams[1].name); history = []; armed = false; save(); renderBoard(); show("board"); } };
 
   // Sets a picture's or clip's file. Online, lock.js provides openMedia(), which unlocks the file first.
   function setSrc(el, src) {
@@ -523,7 +552,7 @@
 
   // Shrink a slide's text until everything fits above the buttons.
   function fit() {
-    $$("#clue-body, #answer-body, #hl-body").forEach((b) => {
+    $$("#clue-body, #answer-body, #hl-q, #hl-body").forEach((b) => {
       if (b.classList.contains("hidden")) return;
       let k = 1;
       const box = b.getBoundingClientRect();
@@ -592,7 +621,7 @@
     if (clips[m.src]) a.src = clips[m.src];
     else {
       setSrc(a, m.src);
-      if (window.openMedia) a.addEventListener("loadedmetadata", () => { if (C && (C.phase === "ask" || C.q.answerSong)) a.play().catch(() => {}); }, { once: true });
+      if (window.openMedia) a.addEventListener("loadedmetadata", () => { if (C ? C.phase === "ask" || C.q.answerSong : a.isConnected && (!revealed || revealed.answerSong)) a.play().catch(() => {}); }, { once: true });
     }
     a.controls = true; a.preload = "auto";
     const b = document.createElement("button");
@@ -671,7 +700,7 @@
     }
   }
   function togglePause() {
-    if (!C || C.bonus || (C.phase !== "ask" && C.phase !== "steal") || T.left <= 0) return;
+    if (!C || (C.phase !== "ask" && C.phase !== "steal") || T.left <= 0) return;
     if (T.running) { stopTimer(); T.running = false; $("#timer").classList.add("paused"); $("#btn-pause").textContent = "Resume"; }
     else { T.end = Date.now() + T.left * 1000; T.running = true; T.id = setInterval(tick, 200); $("#timer").classList.remove("paused"); $("#btn-pause").textContent = "Pause"; }
   }
@@ -710,13 +739,13 @@
     if (C && C.phase !== "answer" &&
         !confirm("Undo the last scoring action? This closes the current question.")) return;
     S = JSON.parse(history.pop()); syncUses(); armed = false; save();
-    stopTimer(); stopAllMedia(); C = null;
+    stopTimer(); stopAllMedia(); stopHl(); C = null;
     if (isOver()) renderEnd(); else { renderBoard(); show("board"); }
     renderScores();
   };
   $("#btn-reset").onclick = () => {
     if (!confirm("Reset the whole game? Scores and played tiles will be cleared.")) return;
-    stopTimer(); C = null;
+    stopHl(); stopTimer(); C = null;
     try { localStorage.removeItem(STORE); } catch (e) {}
     S = null; history = []; armed = false;
     $("#resume-note").classList.add("hidden");
@@ -755,6 +784,7 @@
     if (!C && !$("#screen-end").classList.contains("hidden")) {
       const step = { arrowright: 1, arrowdown: 1, pagedown: 1, arrowleft: -1, arrowup: -1, pageup: -1 }[k];
       if (step) { e.preventDefault(); $("#lightbox").classList.add("hidden"); goTo(slide + step); }
+      else if ((k === "r" && !revealed) || (k === "q" && revealed)) { if (!$("#hl-reveal").classList.contains("hidden")) $("#hl-reveal").click(); }
       return;
     }
     if (!C) return;

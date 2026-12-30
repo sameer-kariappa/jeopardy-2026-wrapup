@@ -114,7 +114,7 @@ body:not(.phone) .phone-only, body:not(.portrait) .portrait-only, .can-not-full 
 /* Text on the left, portrait picture on the right */
 .clue-body.side { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: calc(3 * var(--vw)); }
 .side .clue-words { grid-column: 1; grid-row: 2; }
-.side > #clue-tag { grid-column: 1; grid-row: 3; margin-top: calc(1 * var(--vh)); }
+.side > .clue-tag.last { grid-column: 1; grid-row: 3; margin-top: calc(1 * var(--vh)); }
 .side .media { grid-column: 2; grid-row: 1 / -1; height: 100%; min-height: 0; }
 .side .clue-prompt { max-width: 100%; text-wrap: pretty; }
 
@@ -163,10 +163,13 @@ body:not(.phone) .phone-only, body:not(.portrait) .portrait-only, .can-not-full 
 
 /* Highlights under the final scores. "showing" = past the first slide: the scores shrink to one line. */
 .hl { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; gap: calc(1.5 * var(--vw)); }
-.hl .answer-body { align-self: stretch; min-width: 0; }
+.hl-mid { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: calc(1.4 * var(--vh)); }
+.hl-mid .answer-body, .hl-mid .clue-body { width: 100%; }
+.hl .clue-meta:empty { display: none; }
+.hl .clue-prompt.left { max-width: 100%; font-size: calc(4.2 * var(--vh) * var(--k)); } /* the arrows take some width, and each line of a rhyme should stay on one line */
 .hl .answer-text { font-weight: 700; font-size: calc(4.4 * var(--vh) * var(--k)); }
 .hl-date { margin: 0; color: var(--gold); font-weight: 500; font-size: calc(3 * var(--vh) * var(--k)); }
-.hl-date:empty, .hl-bonus:empty { display: none; }
+.hl-date:empty { display: none; }
 .hl-arrow { flex: none; font: inherit; font-size: 2.6rem; line-height: 1; width: 1.7em; height: 1.7em; padding: 0 0 .12em; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
 .hl-arrow:hover { background: rgba(255,255,255,.28); }
 .hl-arrow:disabled { visibility: hidden; }
@@ -174,10 +177,6 @@ body:not(.phone) .phone-only, body:not(.portrait) .portrait-only, .can-not-full 
 .hl-dot { border: 0; background: none; padding: 8px; cursor: pointer; }
 .hl-dot::before { content: ""; display: block; width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,.3); }
 .hl-dot.on::before { background: var(--gold); }
-.hl-bonus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(90%, 1300px); margin-top: calc(2 * var(--vh)); }
-.hl-tile { font: inherit; font-weight: 800; text-transform: uppercase; font-size: clamp(1rem, calc(3.2 * var(--vh)), 2.2rem); color: var(--gold); background: var(--blue); border: 0; border-radius: 10px; min-height: calc(20 * var(--vh)); padding: .5em; cursor: pointer; }
-.hl-tile:hover { background: #1f56f0; }
-.hl-tile.seen { background: var(--blue-dark); color: rgba(255,255,255,.45); }
 .showing .end-top { flex: none; flex-direction: row; gap: calc(3 * var(--vw)); font-size: 1.4rem; }
 .showing .end-title { display: none; }
 .showing .end-scores div { background: none; padding: 0; font-size: 1.3rem; }
@@ -292,12 +291,12 @@ html:has(body.portrait) { font-size: 28px; }
 .portrait .team-inputs input { width: 380px; }
 .portrait .end-scores div { padding: 1rem 2rem; }
 .portrait .showing .end-top { flex-wrap: wrap; justify-content: center; gap: 6px 40px; }
-.portrait .hl { position: relative; }
+.phone #hl-reveal { min-height: 62px; }
+.portrait #hl-reveal { min-height: 92px; }
+.portrait .hl { gap: 8px; }
 .portrait .hl-arrow { width: 84px; height: 84px; font-size: 56px; }
-.portrait .hl-bonus { grid-template-columns: 1fr 1fr; width: 100%; }
-.portrait .hl-tile { font-size: 32px; min-height: 180px; }
-.portrait .hl-dot { padding: 14px 9px; }
-.portrait .hl-dot::before { width: 20px; height: 20px; }
+.portrait .hl-dot { padding: 14px 5px; }
+.portrait .hl-dot::before { width: 18px; height: 18px; }
 .portrait .end-foot .btn { min-height: 84px; }
 .portrait .log-card { padding: 1rem; }
 .portrait .log-cols { gap: 1.2rem; }

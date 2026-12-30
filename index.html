@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="media/icon-180.png">
 <meta name="robots" content="noindex">
 <title>2026 Wrap Up! Jeopardy</title>
-<link rel="stylesheet" href="style.css?v=8e9cac0e">
+<link rel="stylesheet" href="style.css?v=5364058d">
 </head>
 <body class="locked">
 <div id="lock">
@@ -87,7 +87,7 @@
       <div id="clue-media" class="media"></div>
       <div id="clue-credit" class="credit"></div>
       <div id="clue-hint" class="hint hidden"></div>
-      <div id="clue-tag" class="clue-tag"></div>
+      <div id="clue-tag" class="clue-tag last"></div>
     </div>
 
     <!-- Answer body -->
@@ -136,11 +136,30 @@
     <!-- Highlights of the year, one slide at a time -->
     <div id="hl" class="hl">
       <button id="hl-prev" class="hl-arrow" aria-label="Previous">‹</button>
-      <div id="hl-body" class="answer-body">
-        <div id="hl-media" class="media"></div>
-        <h2 id="hl-text" class="answer-text"></h2>
-        <p id="hl-date" class="hl-date"></p>
-        <div id="hl-bonus" class="hl-bonus"></div>
+      <div class="hl-mid">
+        <div id="hl-cat" class="clue-meta"></div>
+        <!-- A bonus question -->
+        <div id="hl-q" class="clue-body hidden">
+          <div id="hl-q-toptag" class="clue-tag"></div>
+          <div class="clue-words">
+            <h2 id="hl-q-prompt" class="clue-prompt"></h2>
+            <div id="hl-q-review" class="review hidden"></div>
+            <ul id="hl-q-bullets" class="clue-bullets"></ul>
+          </div>
+          <div id="hl-q-media" class="media"></div>
+          <div id="hl-q-credit" class="credit"></div>
+          <div id="hl-q-tag" class="clue-tag last"></div>
+        </div>
+        <!-- A highlight, or the answer to a bonus question -->
+        <div id="hl-body" class="answer-body">
+          <div id="hl-media" class="media"></div>
+          <h2 id="hl-text" class="answer-text"></h2>
+          <p id="hl-note" class="answer-note"></p>
+          <p id="hl-date" class="hl-date"></p>
+          <div id="hl-extra" class="answer-extra"></div>
+          <div id="hl-credit" class="credit"></div>
+        </div>
+        <button id="hl-reveal" class="btn primary hidden">Reveal answer</button>
       </div>
       <button id="hl-next" class="hl-arrow" aria-label="Next">›</button>
     </div>
@@ -197,7 +216,7 @@
 <audio id="sfx-timesup" src="media/timesup.wav" preload="auto"></audio>
 <audio id="sfx-reveal" src="media/reveal.wav" preload="auto"></audio>
 
-<script src="questions.enc.js?v=8e9cac0e"></script>
-<script src="lock.js?v=8e9cac0e"></script>
+<script src="questions.enc.js?v=5364058d"></script>
+<script src="lock.js?v=5364058d"></script>
 </body>
 </html>
