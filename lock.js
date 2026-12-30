@@ -76,7 +76,7 @@
     let b = document.getElementById("new-version");
     if (!b) {
       b = document.createElement("button");
-      b.id = "new-version"; b.className = "btn gold"; b.textContent = "New version ready. Tap to refresh";
+      b.id = "new-version"; b.className = "btn gold"; b.textContent = "↻ Update";
       document.body.appendChild(b);
     }
     b.onclick = () => { try { sessionStorage.setItem(RESUME, "1"); } catch (e) {} update(v); };
