@@ -62,6 +62,10 @@ body:not(.phone) .phone-only, body:not(.portrait) .portrait-only, .can-not-full 
 .turn-banner b { color: var(--gold); }
 .board { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: auto repeat(5, 1fr); gap: 6px; background: #000; padding: 6px; border-radius: 10px; }
 .cat { text-wrap: balance; background: var(--blue); display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; text-transform: uppercase; font-size: clamp(.9rem, calc(2.6 * var(--vh)), 1.7rem); padding: calc(1.6 * var(--vh)) .4rem; letter-spacing: .03em; }
+.cat:has(.cat-note) { flex-wrap: wrap; gap: .15em .4em; }
+.cat-note { font: inherit; line-height: 1; width: 1.7em; height: 1.7em; padding: 0; border: 0; border-radius: 50%; background: var(--gold); color: #1d1d1d; cursor: pointer; transition: transform .1s; }
+.phone .cat-note { width: 54px; height: 54px; font-size: 1.4em; }
+@media (hover: hover) { .cat-note:hover { transform: scale(1.12); } }
 .tile { background: var(--blue); border: 0; color: var(--gold); font: inherit; font-weight: 900; font-size: clamp(1.4rem, calc(6 * var(--vh)), 4rem); cursor: pointer; text-shadow: 3px 3px 0 #000; transition: background .15s, transform .1s; }
 @media (hover: hover) { .tile:hover:not(.played) { background: #1f56f0; transform: scale(1.02); } }
 .tile.played { background: var(--blue-dark); color: transparent; text-shadow: none; cursor: default; position: relative; }
@@ -251,6 +255,17 @@ html:has(body.phone) { font-size: 19px; overflow: hidden; -webkit-text-size-adju
 .phone .log-head .btn { min-height: 58px; padding: 0 1.4em; }
 .help-card { max-width: 760px; background: var(--blue-deep); border: 3px solid var(--gold); border-radius: 18px; padding: 1.4rem 2rem; font-size: 1.2rem; line-height: 1.5; text-align: center; }
 .help-card h2 { margin: 0 0 .6rem; }
+.cat-help { width: min(900px, calc(92 * var(--vw))); max-width: none; padding: 2rem 2.6rem; }
+.cat-help h2 { font-size: 2.1rem; color: var(--gold); }
+.cat-help ol { text-align: left; font-size: 1.6rem; line-height: 1.4; margin: 1.4rem 0 1.6rem; padding-left: 1.6em; }
+.cat-help li { margin: .5em 0; }
+.cat-help li::marker { color: var(--gold); font-weight: 800; }
+.cat-help-song { display: flex; flex-direction: column; align-items: center; gap: .8rem; margin-top: 1.2rem; }
+.cat-help-song a.btn { text-decoration: none; }
+.cat-help .btn { font-size: 1.3rem; }
+.phone .cat-help { padding: 1.2rem 2rem; }
+.phone .cat-help ol { margin: .8rem 0 1rem; }
+.phone .cat-help .btn { min-height: 62px; }
 
 /* Phone held upright */
 html:has(body.portrait) { font-size: 28px; }
@@ -259,6 +274,8 @@ html:has(body.portrait) { font-size: 28px; }
 .portrait .btn.x2 { font-size: 30px; min-height: 84px; }
 .portrait .board { gap: 5px; padding: 5px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .portrait .cat { font-size: 21px; letter-spacing: 0; padding: 14px 2px; }
+.portrait .cat-note { width: 84px; height: 84px; font-size: 40px; }
+.portrait .cat-help .btn { min-height: 84px; }
 .portrait .tile { font-size: 38px; padding: 0; }
 .portrait .tile.played::after { font-size: 18px; }
 .portrait .scoreboard { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; padding: .4rem; }

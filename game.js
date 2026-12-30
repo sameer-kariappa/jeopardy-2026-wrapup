@@ -5,7 +5,7 @@
   // Turn the board's question codes into the clue lists the game uses.
   const lookup = (id) => { const q = DATA.questions[id]; if (!q) throw new Error('questions.js: there is no question called "' + id + '"'); return q; };
   DATA.categories = DATA.board.map((c) => ({
-    name: c.name, noPass: !!c.noPass,
+    name: c.name, noPass: !!c.noPass, help: c.help,
     clues: c.picks.map((id, i) => Object.assign({ id, value: DATA.values[i] }, lookup(id)))
   }));
   const TRIAL = Object.assign({ id: DATA.trial }, lookup(DATA.trial));
@@ -130,6 +130,14 @@
     DATA.categories.forEach((c) => {
       const d = document.createElement("div");
       d.className = "cat"; d.textContent = c.name; b.appendChild(d);
+      if (c.help) {
+        d.textContent = c.name.replace("♫", "").trim();
+        const n = document.createElement("button");
+        n.className = "cat-note"; n.textContent = "♫"; n.title = "How this category works";
+        n.setAttribute("aria-label", "How " + d.textContent + " works");
+        n.onclick = () => openHelp(c.help);
+        d.appendChild(n);
+      }
     });
     const rows = Math.max(...DATA.categories.map((c) => c.clues.length));
     for (let r = 0; r < rows; r++) {
@@ -161,6 +169,33 @@
   }
 
   $("#btn-x2").onclick = () => { armed = !armed; renderBoard(); };
+
+  // ---------- category help ----------
+  // Opens over the board, so scores, turn and x2 stay as they are.
+  let helpSong = null;
+  function openHelp(h) {
+    $("#cat-help-title").textContent = h.title;
+    $("#cat-help-lines").innerHTML = h.lines.map((l) => "<li>" + esc(l) + "</li>").join("");
+    const b = $("#cat-help-play"), v = $("#cat-help-video");
+    b.classList.toggle("hidden", !h.clip);
+    v.href = h.video;
+    v.className = h.clip ? "linkbtn" : "btn gold";
+    v.textContent = h.clip ? "Watch the full video on YouTube" : "▶ Play the official theme on YouTube";
+    if (h.clip) {
+      const a = helpSong = new Audio(), label = () => { b.textContent = a.paused ? "▶ Play the official theme" : "■ Stop"; };
+      setSrc(a, h.clip);
+      a.onplay = a.onpause = a.onended = label; label();
+      b.onclick = () => { if (a.paused) { a.currentTime = 0; a.play().catch(() => {}); } else a.pause(); };
+    }
+    $("#cat-help").classList.remove("hidden");
+    (h.clip ? b : v).focus({ preventScroll: true });
+  }
+  function closeHelp() {
+    if (helpSong) { helpSong.pause(); helpSong = null; }
+    $("#cat-help").classList.add("hidden");
+  }
+  $("#btn-cat-help-close").onclick = closeHelp;
+  $("#cat-help").onclick = (e) => { if (e.target.id === "cat-help") closeHelp(); };
 
   function renderScores() {
     $$(".scoreboard .team").forEach((el) => {
@@ -772,6 +807,8 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
     const k = e.key.toLowerCase();
+    // The help panel closes with Escape. Enter and Space press whichever of its buttons is selected.
+    if (!$("#cat-help").classList.contains("hidden")) { if (k === "escape") { e.preventDefault(); closeHelp(); } return; }
     // While the log is open, only Escape, Enter and L do anything, and they close it.
     if (!$("#log").classList.contains("hidden")) { if (k === "escape" || k === "enter" || k === "l") { e.preventDefault(); closeLog(); } return; }
     if (k === "l" && S && $("#screen-setup").classList.contains("hidden")) return openLog();

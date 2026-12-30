@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="media/icon-180.png">
 <meta name="robots" content="noindex">
 <title>2026 Wrap Up! Jeopardy</title>
-<link rel="stylesheet" href="style.css?v=6a7020b4">
+<link rel="stylesheet" href="style.css?v=def3ba69">
 </head>
 <body class="locked">
 <div id="lock">
@@ -201,6 +201,19 @@
   </div>
 </div>
 
+<!-- How a category works: opened from the ♫ above it -->
+<div id="cat-help" class="log hidden" role="dialog" aria-labelledby="cat-help-title">
+  <div class="help-card cat-help">
+    <h2 id="cat-help-title"></h2>
+    <div class="cat-help-song">
+      <button id="cat-help-play" class="btn gold"></button>
+      <a id="cat-help-video" target="_blank" rel="noopener"></a>
+    </div>
+    <ol id="cat-help-lines"></ol>
+    <button id="btn-cat-help-close" class="btn primary">Back to board</button>
+  </div>
+</div>
+
 <div id="lightbox" class="lightbox hidden"><img alt=""></div>
 
 <div id="full-help" class="log hidden" role="dialog" aria-label="Full screen">
@@ -216,7 +229,7 @@
 <audio id="sfx-timesup" src="media/timesup.wav" preload="auto"></audio>
 <audio id="sfx-reveal" src="media/reveal.wav" preload="auto"></audio>
 
-<script src="questions.enc.js?v=6a7020b4"></script>
-<script src="lock.js?v=6a7020b4"></script>
+<script src="questions.enc.js?v=def3ba69"></script>
+<script src="lock.js?v=def3ba69"></script>
 </body>
 </html>
