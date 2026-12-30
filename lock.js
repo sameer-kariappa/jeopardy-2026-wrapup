@@ -34,7 +34,11 @@
       .catch((e) => { delete cache[src]; throw e; })); // so a dropped connection can be retried
     document.body.classList.remove("locked");
     document.getElementById("lock").remove();
-    run({ src: "game.js?v=" + L.version });
+    const g = document.createElement("script");
+    g.src = "game.js?v=" + L.version;
+    // After a refresh in the middle of a game, go straight back to it.
+    g.onload = () => { try { if (sessionStorage.getItem(RESUME)) { sessionStorage.removeItem(RESUME); document.getElementById("btn-resume").click(); } } catch (e) {} };
+    document.body.appendChild(g);
     // Fetch the rest quietly, one by one, so slides open at once.
     const G = window.GAME_DATA, list = [];
     G.board.forEach((c) => c.help && c.help.clip && list.push(c.help.clip));
@@ -43,6 +47,43 @@
     (H.slides || []).concat((H.bonus || []).map((id) => G.questions[id])).forEach((s) => [s.media, s.answerMedia].forEach((m) => (m || []).forEach((x) => x.src && list.push(x.src))));
     list.reduce((p, src) => p.then(() => window.openMedia(src)).catch(() => {}), Promise.resolve());
   }
+
+  // ---------- new versions ----------
+  // The web host lets browsers keep the page for 10 minutes, and an open tab never looks again.
+  // So ask for the newest version directly, and load it under an address that no cache has seen.
+  const PAGE = location.pathname, asked = new URLSearchParams(location.search).get("v"), RESUME = "wrapup2026-resume";
+  const at = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains("hidden"); };
+  if (asked) history.replaceState(null, "", PAGE);
+  const untouched = () => [...document.querySelectorAll("#screen-setup input")].every((e) => e !== document.activeElement && e.value === e.defaultValue);
+  async function newest() {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 3000); // a slow or lost connection must not hold up the game
+    try {
+      const x = await fetch(PAGE + "?t=" + Date.now(), { cache: "no-store", signal: stop.signal });
+      const m = x.ok && (await x.text()).match(/questions\.enc\.js\?v=([0-9a-f]+)/);
+      return m && m[1] !== L.version && m[1] !== asked ? m[1] : null; // "asked" is already tried: never loop
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  const update = (v) => location.replace(PAGE + "?v=" + v);
+  // During a game nothing reloads by itself: a button on the board and the final scores offers it.
+  let checking = false, at0 = Date.now();
+  async function check() {
+    if (checking || document.hidden || Date.now() - at0 < 15000) return;
+    checking = true; at0 = Date.now();
+    const v = await newest();
+    checking = false;
+    if (!v) return;
+    if (document.body.classList.contains("locked") ? !input.value : at("screen-setup") && untouched()) return update(v);
+    let b = document.getElementById("new-version");
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "new-version"; b.className = "btn gold"; b.textContent = "New version ready. Tap to refresh";
+      document.body.appendChild(b);
+    }
+    b.onclick = () => { try { sessionStorage.setItem(RESUME, "1"); } catch (e) {} update(v); };
+  }
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("focus", check);
+  setInterval(check, 60000);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -57,5 +98,8 @@
   // This device already unlocked the game before.
   let saved = null;
   try { saved = localStorage.getItem(STORE); } catch (e) {}
-  if (saved) open(bytes(saved)).then(start).catch(() => { try { localStorage.removeItem(STORE); } catch (e) {} });
+  newest().then((v) => {
+    if (v && !input.value) return update(v);
+    if (saved) open(bytes(saved)).then(start).catch(() => { try { localStorage.removeItem(STORE); } catch (e) {} });
+  });
 })();
