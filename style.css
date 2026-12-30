@@ -172,6 +172,18 @@ body:not(.phone) .phone-only, body:not(.portrait) .portrait-only, .can-not-full 
 .hl .clue-meta:empty { display: none; }
 .hl .clue-prompt.left { max-width: 100%; font-size: calc(4.2 * var(--vh) * var(--k)); } /* the arrows take some width, and each line of a rhyme should stay on one line */
 .hl .answer-text { font-weight: 700; font-size: calc(4.4 * var(--vh) * var(--k)); }
+/* First slide: a montage of the highlights over large text. Four pictures a row. */
+#screen-end:not(.showing) .end-top { flex: none; gap: calc(1.4 * var(--vh)); }
+#screen-end:not(.showing) .end-title { font-size: clamp(1.8rem, calc(5.5 * var(--vh)), 4rem); }
+#screen-end:not(.showing) .end-scores div { padding: calc(.8 * var(--vh)) 2.4rem; font-size: 1.3rem; }
+#screen-end:not(.showing) .end-scores b { font-size: 2.2rem; line-height: 1.15; }
+#screen-end:not(.showing) .end-winner { font-size: clamp(1.4rem, calc(4 * var(--vh)), 2.6rem); }
+#screen-end:not(.showing) #hl-text { max-width: 100%; font-size: calc(6.6 * var(--vh) * var(--k)); font-weight: 900; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+.hl-montage { flex: 1 1 0; min-height: 0; width: 100%; max-width: calc(130 * var(--vh)); padding: calc(1 * var(--vh)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(1.2 * var(--vh)); }
+.hl-montage button { padding: 0; min-height: 0; border: 4px solid #fff; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.45); cursor: pointer; transform: rotate(-1.5deg); transition: transform .15s; }
+.hl-montage button:nth-child(even) { transform: rotate(1.5deg); }
+.hl-montage button:hover, .hl-montage button:focus-visible { transform: scale(1.05); }
+.hl-montage img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hl-date { margin: 0; color: var(--gold); font-weight: 500; font-size: calc(3 * var(--vh) * var(--k)); }
 .hl-date:empty { display: none; }
 .hl-arrow { flex: none; font: inherit; font-size: 2.6rem; line-height: 1; width: 1.7em; height: 1.7em; padding: 0 0 .12em; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
@@ -312,6 +324,7 @@ html:has(body.portrait) { font-size: 28px; }
 .phone #hl-reveal { min-height: 62px; }
 .portrait #hl-reveal { min-height: 92px; }
 .portrait .hl { gap: 8px; }
+.portrait .hl-montage { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .portrait .hl-arrow { width: 84px; height: 84px; font-size: 56px; }
 .portrait .hl-dot { padding: 14px 5px; }
 .portrait .hl-dot::before { width: 18px; height: 18px; }

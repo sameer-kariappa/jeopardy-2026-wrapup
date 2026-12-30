@@ -486,7 +486,7 @@
   $("#btn-unend").onclick = () => { stopHl(); delete S.ended; save(); renderBoard(); show("board"); };
 
   // ---------- highlights ----------
-  // Slide 0 is the invitation, with the scores in full. After it the scores shrink to one line.
+  // Slide 0 is the invitation: a montage of the slides, with the scores in full. After it the scores shrink to one line.
   const LAST = HL.slides.length + BONUS.length;
   function goTo(n) {
     slide = Math.max(0, Math.min(LAST, n));
@@ -496,6 +496,7 @@
     $("#hl").classList.toggle("hidden", !LAST);
     $("#hl-cat").textContent = b ? b.name + " · Bonus question" : "";
     fillMedia($("#hl-media"), s ? s.media : []);
+    fillMontage(slide === 0);
     $("#hl-text").textContent = s ? s.text : b ? "" : HL.intro || "";
     $("#hl-date").textContent = s ? s.date || "" : "";
     $("#hl-note").textContent = "";
@@ -517,6 +518,23 @@
     show("end");
     fit();
     const a = $("#hl-q-media audio"); if (a) a.play().catch(() => {});
+  }
+  function fillMontage(on) {
+    const box = $("#hl-montage");
+    box.innerHTML = "";
+    box.classList.toggle("hidden", !on);
+    if (on) HL.slides.forEach((s, i) => {
+      const pic = s.montage !== false && s.media.find((m) => m.type === "image");
+      if (!pic) return;
+      const b = document.createElement("button"), img = document.createElement("img");
+      b.setAttribute("aria-label", s.text);
+      b.onclick = () => goTo(i + 1);
+      img.alt = "";
+      if (s.focus) img.style.objectPosition = s.focus;
+      setSrc(img, pic.src);
+      b.appendChild(img);
+      box.appendChild(b);
+    });
   }
   // Songs keep playing after their slide is gone, so stop them first. Emptying the boxes stops YouTube.
   function stopHl() { $$("#hl audio, #hl video").forEach((m) => m.pause()); $("#hl-media").innerHTML = $("#hl-q-media").innerHTML = $("#hl-extra").innerHTML = ""; revealed = null; }
