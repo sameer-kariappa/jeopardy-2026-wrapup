@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="media/icon-180.png">
 <meta name="robots" content="noindex">
 <title>2026 Wrap Up! Jeopardy</title>
-<link rel="stylesheet" href="style.css?v=2f32b5bd">
+<link rel="stylesheet" href="style.css?v=8e9cac0e">
 </head>
 <body class="locked">
 <div id="lock">
@@ -64,6 +64,7 @@
     <div class="board-top">
       <div id="turn-banner" class="turn-banner"></div>
       <button id="btn-x2" class="btn x2 hidden"></button>
+      <button id="btn-end" class="btn small ghost" title="Go to the final scores and the highlights now">End game</button>
     </div>
     <div id="board" class="board"></div>
   </section>
@@ -127,10 +128,27 @@
 
   <!-- End -->
   <section id="screen-end" class="screen hidden">
-    <h1 class="end-title">Time to count the money!</h1>
-    <div id="end-scores" class="end-scores"></div>
-    <h2 id="end-winner" class="end-winner"></h2>
-    <button id="btn-newgame" class="btn primary">New game</button>
+    <div class="end-top">
+      <h1 class="end-title">Time to count the money!</h1>
+      <div id="end-scores" class="end-scores"></div>
+      <h2 id="end-winner" class="end-winner"></h2>
+    </div>
+    <!-- Highlights of the year, one slide at a time -->
+    <div id="hl" class="hl">
+      <button id="hl-prev" class="hl-arrow" aria-label="Previous">‹</button>
+      <div id="hl-body" class="answer-body">
+        <div id="hl-media" class="media"></div>
+        <h2 id="hl-text" class="answer-text"></h2>
+        <p id="hl-date" class="hl-date"></p>
+        <div id="hl-bonus" class="hl-bonus"></div>
+      </div>
+      <button id="hl-next" class="hl-arrow" aria-label="Next">›</button>
+    </div>
+    <div class="end-foot">
+      <button id="btn-unend" class="btn small ghost">Back to board</button>
+      <div id="hl-dots" class="hl-dots"></div>
+      <button id="btn-newgame" class="btn small ghost">New game</button>
+    </div>
   </section>
 
 </main>
@@ -179,7 +197,7 @@
 <audio id="sfx-timesup" src="media/timesup.wav" preload="auto"></audio>
 <audio id="sfx-reveal" src="media/reveal.wav" preload="auto"></audio>
 
-<script src="questions.enc.js?v=2f32b5bd"></script>
-<script src="lock.js?v=2f32b5bd"></script>
+<script src="questions.enc.js?v=8e9cac0e"></script>
+<script src="lock.js?v=8e9cac0e"></script>
 </body>
 </html>

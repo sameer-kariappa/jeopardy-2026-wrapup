@@ -38,6 +38,8 @@
     // Fetch the rest quietly, one by one, so slides open at once.
     const G = window.GAME_DATA, list = [];
     G.board.forEach((c) => c.picks.forEach((id) => { const q = G.questions[id]; [q.media, q.hintMedia, q.answerMedia].forEach((m) => (m || []).forEach((x) => x.src && list.push(x.src))); }));
+    const H = G.highlights || {};
+    (H.slides || []).concat((H.bonus || []).map((id) => G.questions[id])).forEach((s) => [s.media, s.answerMedia].forEach((m) => (m || []).forEach((x) => x.src && list.push(x.src))));
     list.reduce((p, src) => p.then(() => window.openMedia(src)).catch(() => {}), Promise.resolve());
   }
 

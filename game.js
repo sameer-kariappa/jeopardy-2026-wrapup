@@ -9,6 +9,13 @@
     clues: c.picks.map((id, i) => Object.assign({ id, value: DATA.values[i] }, lookup(id)))
   }));
   const TRIAL = Object.assign({ id: DATA.trial }, lookup(DATA.trial));
+  // Slides after the final scores: an invitation, the highlights, then the spare questions.
+  const HL = DATA.highlights || { slides: [] };
+  const used = DATA.board.reduce((a, c) => a.concat(c.picks), [DATA.trial]);
+  // A question's code starts with the same letter as the rest of its category.
+  const BONUS = (HL.bonus || []).filter((id) => !used.includes(id)).map((id) => ({
+    q: Object.assign({ id }, lookup(id)), name: (DATA.board.find((c) => c.picks[0][0] === id[0]) || { name: "Bonus" }).name, seen: false
+  }));
   const SECS = DATA.timerSeconds || 75;
   const DJ_USES = DATA.doubleJeopardyPerTeam || 0;
   const HINT_PENALTY = DATA.hintPenalty != null ? DATA.hintPenalty : 200;
@@ -58,6 +65,7 @@
   let S = null;          // persisted game: {teams:[{name,score,dj}], turn, played:{key:{label}}, log:[{team,pts,what,how}]}
   let history = [];      // undo snapshots of S
   let C = null;          // current clue session (not persisted)
+  let slide = 0;         // which slide shows under the final scores (not persisted)
   let armed = false;     // "Use x2" was pressed, so the next tile counts double (not persisted)
 
   const fresh = (n1, n2) => ({
@@ -82,7 +90,7 @@
   function show(id) {
     $$(".screen").forEach((s) => s.classList.add("hidden"));
     $("#screen-" + id).classList.remove("hidden");
-    const sb = id !== "setup";
+    const sb = id !== "setup" && !(id === "end" && slide > 0); // the pictures need the room
     $("#scoreboard").classList.toggle("hidden", !sb);
     document.body.classList.toggle("no-sb", !sb);
   }
@@ -106,7 +114,7 @@
   };
   $("#btn-resume").onclick = () => {
     S = saved.S; S.log = S.log || []; history = saved.history || []; syncUses(); armed = false;
-    renderBoard(); show(isOver() ? "end" : "board"); if (isOver()) renderEnd(); keepAwake();
+    renderBoard(); show("board"); if (isOver()) renderEnd(); keepAwake();
   };
   $("#btn-trial").onclick = () => {
     if (!S) { S = fresh(...teamNames()); history = []; save(); }
@@ -173,13 +181,14 @@
   }
 
   // ---------- clue flow ----------
-  function openClue(ci, r, trial) {
-    const cat = trial ? { name: "Trial Round" } : DATA.categories[ci];
-    const q = trial ? TRIAL : cat.clues[r];
-    C = { ci, r, trial, cat, q, key: trial ? null : q.id, picker: S.turn, answering: S.turn,
+  // A bonus question works like the trial question, without the timer.
+  function openClue(ci, r, trial, bonus) {
+    const cat = bonus || (trial ? { name: "Trial Round" } : DATA.categories[ci]);
+    const q = bonus ? bonus.q : trial ? TRIAL : cat.clues[r];
+    C = { ci, r, trial, bonus: !!bonus, cat, q, key: trial ? null : q.id, picker: S.turn, answering: S.turn,
           dj: !trial && armed, phase: "ask", noPass: !!cat.noPass, hintUsed: false };
     $("#clue-cat").textContent = cat.name;
-    $("#clue-val").textContent = trial ? "Practice — no points" : "$" + q.value;
+    $("#clue-val").textContent = bonus ? "Bonus question" : trial ? "Practice — no points" : "$" + q.value;
     $("#clue-dj").classList.toggle("hidden", !C.dj);
     updateValueLabel();
     $("#clue-body").classList.add("hidden");
@@ -194,12 +203,13 @@
   }
 
   // Going back leaves the tile unplayed, and x2 stays on for the tile the team meant to pick.
-  $("#btn-close").onclick = () => { stopTimer(); stopAllMedia(); C = null; renderBoard(); show("board"); };
+  $("#btn-close").onclick = () => { stopTimer(); stopAllMedia(); if (C.bonus) { C = null; return renderEnd(slide); } C = null; renderBoard(); show("board"); };
 
   function setWho() {
     const t = S.teams[C.answering].name;
     let s;
-    if (C.trial) s = "Trial round";
+    if (C.bonus) s = C.phase === "answer" ? "" : "Just for fun, no points";
+    else if (C.trial) s = "Trial round";
     else if (C.phase === "steal") s = "<b>" + esc(t) + "</b> can steal for $" + curValue() / 2;
     else if (C.phase === "answer") s = "";
     else s = "<b>" + esc(t) + "</b> is answering";
@@ -229,7 +239,7 @@
     fit();
     updateJudge();
     setWho(); renderScores();
-    startTimer();
+    if (!C.bonus) startTimer();
     // auto-play a song clip
     const a = $("#clue-media audio"); if (a) a.play().catch(() => {});
   }
@@ -240,7 +250,8 @@
     $("#btn-wrong").classList.toggle("hidden", trial);
     // No Pass on an x2 question (no answer = wrong), in AI or Real, or during a steal (a steal pass = wrong).
     // Opened the wrong tile? Leave it unplayed. Not once a team has answered.
-    $("#btn-close").classList.toggle("hidden", trial || C.phase !== "ask");
+    $("#btn-close").classList.toggle("hidden", (trial && !C.bonus) || C.phase !== "ask");
+    $("#btn-close").textContent = C.bonus ? "Back to highlights" : "Back to board";
     const canPass = !trial && !C.dj && !C.noPass && C.phase === "ask";
     $("#btn-pass").classList.toggle("hidden", !canPass);
     // AI or Real and x2 must be judged Correct/Wrong: no skipping straight to the answer.
@@ -358,11 +369,11 @@
     $("#answer-credit").textContent = C.q.answerCredit || "";
     fillMedia($("#answer-media"), C.q.answerMedia || []);
     fillExtra(C.q);
-    $("#answer-result").textContent = C.trial ? "Practice round: no points" : resultText;
+    $("#answer-result").textContent = C.bonus ? "" : C.trial ? "Practice round: no points" : resultText;
     $("#answer-body").classList.toggle("side", C.q.answerLayout === "side");
     $("#answer-body").classList.remove("hidden");
     $("#after").classList.remove("hidden");
-    $("#btn-board").textContent = C.trial ? "Go to the board" : (isOver() ? "See final scores" : "Back to board");
+    $("#btn-board").textContent = C.bonus ? "Back to highlights" : C.trial ? "Go to the board" : (isOver() ? "See final scores" : "Back to board");
     setWho(); renderScores();
     fit();
     // The reveal sound would talk over a song, or a video that starts by itself.
@@ -416,17 +427,78 @@
   function stopAllMedia() { $$("#screen-clue audio, #screen-clue video").forEach((m) => m.pause()); $("#clue-media").innerHTML = ""; $("#answer-media").innerHTML = ""; }
   function backToBoard() {
     stopAllMedia();
+    const back = C && C.bonus ? slide : 0;
     C = null;
-    if (isOver()) { renderEnd(); show("end"); renderScores(); return; }
+    if (isOver()) return renderEnd(back);
     renderBoard(); show("board");
   }
 
-  const isOver = () => S && DATA.categories.every((c) => c.clues.every((q) => S.played[q.id]));
-  function renderEnd() {
+  // S.ended: the host pressed "End game" before every tile was played.
+  const isOver = () => S && (S.ended || DATA.categories.every((c) => c.clues.every((q) => S.played[q.id])));
+  function renderEnd(at) {
     const [a, b] = S.teams;
     $("#end-scores").innerHTML = S.teams.map((t) => "<div>" + esc(t.name) + "<b>" + money(t.score) + "</b></div>").join("");
     $("#end-winner").textContent = a.score === b.score ? "It's a tie!" : (a.score > b.score ? a.name : b.name) + " wins!";
+    $("#btn-unend").classList.toggle("hidden", !S.ended);
+    HL.slides.forEach((s) => preload(s.media));
+    goTo(at || 0);
+    renderScores();
   }
+  $("#btn-end").onclick = () => { if (confirm("End the game now and show the final scores?")) { S.ended = true; armed = false; save(); renderEnd(); } };
+  $("#btn-unend").onclick = () => { delete S.ended; save(); renderBoard(); show("board"); };
+
+  // ---------- highlights ----------
+  // Slide 0 is the invitation, with the scores in full. After it the scores shrink to one line.
+  const LAST = HL.slides.length + (BONUS.length ? 1 : 0);
+  function goTo(n) {
+    slide = Math.max(0, Math.min(LAST, n));
+    const s = HL.slides[slide - 1], bonus = slide > HL.slides.length;
+    $("#screen-end").classList.toggle("showing", slide > 0);
+    $("#hl").classList.toggle("hidden", !LAST);
+    fillMedia($("#hl-media"), s ? s.media : []);
+    $("#hl-text").textContent = s ? s.text : bonus ? "Bonus questions" : HL.intro || "";
+    $("#hl-date").textContent = s ? s.date || "" : bonus ? "Just for fun, no points" : "";
+    $("#hl-bonus").innerHTML = "";
+    if (bonus) BONUS.forEach((b) => {
+      const t = document.createElement("button");
+      t.className = "hl-tile" + (b.seen ? " seen" : "");
+      t.textContent = b.name;
+      t.onclick = () => { b.seen = true; openClue(null, null, true, b); };
+      $("#hl-bonus").appendChild(t);
+    });
+    $("#hl-prev").disabled = slide === 0;
+    $("#hl-next").disabled = slide === LAST;
+    $("#hl-dots").innerHTML = "";
+    for (let i = 0; LAST && i <= LAST; i++) {
+      const d = document.createElement("button");
+      d.className = "hl-dot" + (i === slide ? " on" : "");
+      d.setAttribute("aria-label", "Slide " + (i + 1) + " of " + (LAST + 1));
+      d.onclick = () => goTo(i);
+      $("#hl-dots").appendChild(d);
+    }
+    show("end");
+    fit();
+  }
+  $("#hl-prev").onclick = () => goTo(slide - 1);
+  $("#hl-next").onclick = () => goTo(slide + 1);
+  // Scrolling moves one slide at a time. A trackpad keeps sending events after the fingers
+  // lift, so the next slide waits until they pause.
+  let wheelAt = 0;
+  $("#screen-end").addEventListener("wheel", (e) => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, quiet = Date.now() - wheelAt > 180;
+    if (Math.abs(d) < 4) return;
+    wheelAt = Date.now();
+    if (quiet) goTo(slide + (d > 0 ? 1 : -1));
+  }, { passive: true });
+  let touch = null;
+  $("#screen-end").addEventListener("touchstart", (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  $("#screen-end").addEventListener("touchend", (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.clientX, dy = e.changedTouches[0].clientY - touch.clientY;
+    touch = null;
+    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    if (Math.abs(d) > 40) goTo(slide + (d < 0 ? 1 : -1));
+  });
   $("#btn-newgame").onclick = () => { if (confirm("Start a new game with the same teams?")) { S = fresh(S.teams[0].name, S.teams[1].name); history = []; armed = false; save(); renderBoard(); show("board"); } };
 
   // Sets a picture's or clip's file. Online, lock.js provides openMedia(), which unlocks the file first.
@@ -451,7 +523,7 @@
 
   // Shrink a slide's text until everything fits above the buttons.
   function fit() {
-    $$("#clue-body, #answer-body").forEach((b) => {
+    $$("#clue-body, #answer-body, #hl-body").forEach((b) => {
       if (b.classList.contains("hidden")) return;
       let k = 1;
       const box = b.getBoundingClientRect();
@@ -599,7 +671,7 @@
     }
   }
   function togglePause() {
-    if (!C || (C.phase !== "ask" && C.phase !== "steal") || T.left <= 0) return;
+    if (!C || C.bonus || (C.phase !== "ask" && C.phase !== "steal") || T.left <= 0) return;
     if (T.running) { stopTimer(); T.running = false; $("#timer").classList.add("paused"); $("#btn-pause").textContent = "Resume"; }
     else { T.end = Date.now() + T.left * 1000; T.running = true; T.id = setInterval(tick, 200); $("#timer").classList.remove("paused"); $("#btn-pause").textContent = "Pause"; }
   }
@@ -639,7 +711,7 @@
         !confirm("Undo the last scoring action? This closes the current question.")) return;
     S = JSON.parse(history.pop()); syncUses(); armed = false; save();
     stopTimer(); stopAllMedia(); C = null;
-    if (isOver()) { renderEnd(); show("end"); } else { renderBoard(); show("board"); }
+    if (isOver()) renderEnd(); else { renderBoard(); show("board"); }
     renderScores();
   };
   $("#btn-reset").onclick = () => {
@@ -680,6 +752,11 @@
       return;
     }
     if (k === "f") return toggleFull();
+    if (!C && !$("#screen-end").classList.contains("hidden")) {
+      const step = { arrowright: 1, arrowdown: 1, pagedown: 1, arrowleft: -1, arrowup: -1, pageup: -1 }[k];
+      if (step) { e.preventDefault(); $("#lightbox").classList.add("hidden"); goTo(slide + step); }
+      return;
+    }
     if (!C) return;
     if (C.rereading) { if (k === "r" || k === "enter") { e.preventDefault(); reread(false); } return; }
     if (k === "q" && C.phase === "answer") return reread(true);
