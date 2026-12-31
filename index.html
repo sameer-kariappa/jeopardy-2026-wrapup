@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="media/icon-180.png">
 <meta name="robots" content="noindex">
 <title>2026 Wrap Up! Jeopardy</title>
-<link rel="stylesheet" href="style.css?v=dc339bcb">
+<link rel="stylesheet" href="style.css?v=51801aba">
 </head>
 <body class="locked">
 <div id="lock">
@@ -41,20 +41,10 @@
       <div class="setup-buttons">
         <button id="btn-trial" class="btn ghost">Play trial round</button>
         <button id="btn-start" class="btn primary">Start game</button>
+        <button id="btn-howto" class="btn ghost">How to play</button>
         <button id="btn-full2" class="btn ghost phone-only">Full screen</button>
       </div>
       <p class="muted portrait-only">Turn your phone sideways to see the game like on a computer.</p>
-      <details class="rules">
-        <summary>Rules</summary>
-        <ul>
-          <li>Two teams take turns picking a category and value.</li>
-          <li>You have <b class="js-secs">75</b> seconds to lock in your answer.</li>
-          <li>Correct: full points. Wrong or pass: the other team can steal for half.</li>
-          <li>Hints: using one takes $200 off the question's value.</li>
-          <li class="js-dj-rule">Double Jeopardy: press <b>Use x2</b> before picking a question. Each team can use it <b class="js-dj">3</b> times. Correct: double points. Wrong or no answer: lose half the normal value, then the other team can steal for half the normal value, with nothing to lose.</li>
-          <li>No Final Jeopardy. Most points at the end wins.</li>
-        </ul>
-      </details>
       <p id="resume-note" class="muted hidden">A saved game was found. <button id="btn-resume" class="linkbtn">Resume it</button></p>
     </div>
   </section>
@@ -64,6 +54,7 @@
     <div class="board-top">
       <div id="turn-banner" class="turn-banner"></div>
       <button id="btn-x2" class="btn x2 hidden"></button>
+      <button id="btn-howto2" class="btn small ghost">How to play</button>
       <button id="btn-end" class="btn small ghost" title="Go to the final scores and the highlights now">End game</button>
     </div>
     <div id="board" class="board"></div>
@@ -202,6 +193,39 @@
   </div>
 </div>
 
+<!-- How to play: two slides, opened from the start screen or above the board -->
+<div id="howto" class="howto hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <section class="howto-slide">
+    <h2>How to play</h2>
+    <div class="howto-main">
+      <div id="howto-board" class="howto-pic mini-board" aria-hidden="true"></div>
+      <ul>
+        <li><b>Two teams</b> take turns picking questions.</li>
+        <li>You have <b><span class="js-secs">75</span> seconds</b> to answer.</li>
+        <li><b>Right answer:</b> you get the points.</li>
+        <li><b>Otherwise:</b> it passes to the other team for half the points.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="howto-slide hidden">
+    <h2>Double Jeopardy</h2>
+    <div class="howto-main">
+      <div class="howto-pic howto-x2" aria-hidden="true"><span class="btn x2">Use x2 <small><span class="js-dj">3</span> left</small></span></div>
+      <ul>
+        <li>Each team can use it <b><span class="js-dj">3</span> times</b>.</li>
+        <li>Press <b>Use x2</b> before you pick a question.</li>
+        <li><b>Right answer:</b> you get double the points.</li>
+        <li><b>Otherwise:</b> you lose half the question’s points, and the other team can steal for half.</li>
+      </ul>
+    </div>
+  </section>
+  <div class="howto-foot">
+    <button id="howto-close" class="btn ghost"></button>
+    <div id="howto-dots" class="hl-dots"></div>
+    <button id="howto-next" class="btn primary"></button>
+  </div>
+</div>
+
 <!-- How a category works: opened from the ♫ above it -->
 <div id="cat-help" class="log hidden" role="dialog" aria-labelledby="cat-help-title">
   <div class="help-card cat-help">
@@ -229,7 +253,7 @@
 <audio id="sfx-timesup" src="media/timesup.wav" preload="auto"></audio>
 <audio id="sfx-reveal" src="media/reveal.wav" preload="auto"></audio>
 
-<script src="questions.enc.js?v=dc339bcb"></script>
-<script src="lock.js?v=dc339bcb"></script>
+<script src="questions.enc.js?v=51801aba"></script>
+<script src="lock.js?v=51801aba"></script>
 </body>
 </html>

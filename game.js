@@ -98,7 +98,6 @@
 
   // ---------- setup ----------
   $$(".js-secs").forEach((e) => (e.textContent = SECS));
-  $(".js-dj-rule").classList.toggle("hidden", !DJ_USES);
   $$(".js-dj").forEach((e) => (e.textContent = DJ_USES));
   const saved = load();
   if (saved && saved.S && Object.keys(saved.S.played).length) $("#resume-note").classList.remove("hidden");
@@ -196,6 +195,30 @@
   }
   $("#btn-cat-help-close").onclick = closeHelp;
   $("#cat-help").onclick = (e) => { if (e.target.id === "cat-help") closeHelp(); };
+
+  // ---------- how to play ----------
+  // Two slides over the start screen or the board. The board picture is drawn from questions.js, so it always
+  // shows this year's categories. Without Double Jeopardy there is only the first slide.
+  const HOWTO = $$(".howto-slide").slice(0, DJ_USES ? 2 : 1);
+  let howtoAt = 0;
+  $("#howto-board").innerHTML = DATA.categories.map((c) => '<div class="mini-cat">' + esc(c.name.replace("♫", "").trim()) + "</div>").join("") +
+    DATA.values.map((v) => DATA.categories.map(() => '<div class="mini-tile">$' + v + "</div>").join("")).join("");
+  const howtoOpen = () => !$("#howto").classList.contains("hidden");
+  function howto(n) {
+    howtoAt = Math.max(0, Math.min(HOWTO.length - 1, n));
+    const last = howtoAt === HOWTO.length - 1, home = !$("#screen-setup").classList.contains("hidden") ? "Back to start" : "Back to board";
+    HOWTO.forEach((s, i) => s.classList.toggle("hidden", i !== howtoAt));
+    $("#howto-close").textContent = howtoAt ? "Previous" : home;
+    $("#howto-next").textContent = last ? home : "Next";
+    $("#howto-close").classList.toggle("hidden", last && !howtoAt);
+    $("#howto-dots").innerHTML = HOWTO.length > 1 ? HOWTO.map((s, i) => '<span class="hl-dot' + (i === howtoAt ? " on" : "") + '"></span>').join("") : "";
+    $("#howto").classList.remove("hidden");
+    $("#howto-next").focus({ preventScroll: true });
+  }
+  const closeHowto = () => $("#howto").classList.add("hidden");
+  $("#btn-howto").onclick = $("#btn-howto2").onclick = () => howto(0);
+  $("#howto-close").onclick = () => (howtoAt ? howto(howtoAt - 1) : closeHowto());
+  $("#howto-next").onclick = () => (howtoAt < HOWTO.length - 1 ? howto(howtoAt + 1) : closeHowto());
 
   function renderScores() {
     $$(".scoreboard .team").forEach((el) => {
@@ -825,6 +848,14 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
     const k = e.key.toLowerCase();
+    // How to play: arrows change the slide, Escape closes it. Enter and Space press the selected button.
+    if (howtoOpen()) {
+      const step = { arrowright: 1, pagedown: 1, arrowleft: -1, pageup: -1 }[k];
+      if (step) { e.preventDefault(); howto(howtoAt + step); }
+      else if (k === "escape") { e.preventDefault(); closeHowto(); }
+      else if (k === "f") toggleFull();
+      return;
+    }
     // The help panel closes with Escape. Enter and Space press whichever of its buttons is selected.
     if (!$("#cat-help").classList.contains("hidden")) { if (k === "escape") { e.preventDefault(); closeHelp(); } return; }
     // While the log is open, only Escape, Enter and L do anything, and they close it.
