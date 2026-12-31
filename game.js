@@ -20,7 +20,7 @@
   const DJ_USES = DATA.doubleJeopardyPerTeam || 0;
   const HINT_PENALTY = DATA.hintPenalty != null ? DATA.hintPenalty : 200;
   const CUSTOM = DATA.customPoints || 50;
-  const STORE = "wrapup2026-jeopardy-v3";
+  const STORE = "wrapup2026-jeopardy-v4";
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
